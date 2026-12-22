@@ -7,18 +7,22 @@ class GenerationLimiterTest < ActiveSupport::TestCase
     Rails.cache.clear
   end
 
-  test "allows generations up to the configured limit" do
-    limiter = GenerationLimiter.new(ip: "203.0.113.10", limit: 2)
+  test "allows five generations" do
+    limiter = GenerationLimiter.new(ip: "203.0.113.10", limit: 5)
 
-    assert_equal 1, limiter.check!
-    assert_equal 2, limiter.check!
+    5.times do |i|
+      assert_equal i + 1, limiter.check!
+    end
   end
 
-  test "raises when the limit is exceeded for the same IP and day" do
-    limiter = GenerationLimiter.new(ip: "203.0.113.10", limit: 1)
-    limiter.check!
+  test "blocks the sixth generation" do
+    limiter = GenerationLimiter.new(ip: "203.0.113.10", limit: 5)
 
-    assert_raises(GenerationLimiter::LimitExceeded) { limiter.check! }
+    5.times { limiter.check! }
+
+    assert_raises(GenerationLimiter::LimitExceeded) do
+      limiter.check!
+    end
   end
 
   test "uses a separate counter for each IP" do
@@ -27,5 +31,15 @@ class GenerationLimiterTest < ActiveSupport::TestCase
 
     first_ip.check!
     assert_equal 1, second_ip.check!
+  end
+
+  test "resets the counter after 24 hours" do
+    limiter = GenerationLimiter.new(ip: "203.0.113.10", limit: 5)
+
+    assert_equal 1, limiter.check!
+
+    travel 24.hours + 1.second do
+      assert_equal 1, limiter.check!
+    end
   end
 end

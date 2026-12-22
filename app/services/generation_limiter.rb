@@ -2,7 +2,7 @@ class GenerationLimiter
   class LimitExceeded < StandardError
   end
 
-  WINDOW = 1.day
+  WINDOW = 24.hours
 
   def initialize(ip:, limit:)
     @ip = ip
@@ -11,6 +11,7 @@ class GenerationLimiter
 
   def check!
     count = Rails.cache.increment(cache_key, 1, expires_in: WINDOW)
+
     if count.nil?
       Rails.cache.write(cache_key, 1, expires_in: WINDOW)
       count = 1
@@ -24,6 +25,6 @@ class GenerationLimiter
   private
 
   def cache_key
-    "generation:#{@ip}:#{Date.current}"
+    "generation:#{@ip}"
   end
 end
