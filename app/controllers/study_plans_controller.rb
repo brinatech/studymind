@@ -29,8 +29,6 @@ class StudyPlansController < ApplicationController
         daily_limit = Rails.configuration.x.study_mind.daily_limit
         flash.now[:alert] = "Você atingiu o limite de #{daily_limit} planos por dia. Volte amanhã."
         render :new, status: :too_many_requests
-      rescue AI::Errors::Base, ActiveRecord::RecordInvalid => error
-        handle_generation_error(error)
       rescue StandardError => error
         handle_generation_error(error)
       end
